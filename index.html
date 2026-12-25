@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Хөөрхөн бяцхан охин минь - Шинэ жилийн мэнд!</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 22%, #11214a 0%, #050a18 55%, #02040a 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Сантагийн мэндчилгээ (Зөвхөн бичгээр гарна) */
+    #santaBanner {
+      position: fixed;
+      top: 9%;
+      left: 50%;
+      transform: translate(-50%, -15px) scale(0.9);
+      background: rgba(12, 19, 38, 0.92);
+      backdrop-filter: blur(12px);
+      border: 2px solid #ffd700;
+      color: #ffffff;
+      padding: 14px 24px;
+      border-radius: 28px;
+      font-size: clamp(17px, 4.6vw, 25px);
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.35;
+      text-shadow: 0 0 12px #ffd700, 0 0 24px #ff2a32;
+      box-shadow: 0 12px 38px rgba(255, 215, 0, 0.38);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 90vw;
+      z-index: 20;
+    }
+    #santaBanner.show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    /* Бэлэг онгойх үед гарч ирэх цонх */
+    #giftModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 12, 0.82);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      z-index: 30;
+    }
+    #giftModal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .gift-card {
+      position: relative;
+      background: linear-gradient(145deg, #162242 0%, #0a1022 100%);
+      border: 2px solid #ffd700;
+      border-radius: 24px;
+      padding: 26px 20px 22px;
+      max-width: 390px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9), 0 0 35px rgba(255, 215, 0, 0.25);
+      transform: scale(0.86);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #giftModal.open .gift-card {
+      transform: scale(1);
+    }
+
+    .corner-sticker-tl {
+      position: absolute;
+      top: 10px;
+      left: 14px;
+      font-size: 26px;
+      transform: rotate(-15deg);
+    }
+    .corner-sticker-tr {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      font-size: 26px;
+      transform: rotate(15deg);
+    }
+
+    .gift-emoji {
+      font-size: 52px;
+      margin-bottom: 10px;
+      display: block;
+      filter: drop-shadow(0 0 14px rgba(255, 215, 0, 0.55));
+    }
+    .gift-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffd700;
+      margin-bottom: 12px;
+    }
+    .gift-text {
+      font-size: 15px;
+      line-height: 1.6;
+      color: #f1f5f9;
+      margin-bottom: 18px;
+    }
+
+    /* 2-р бэлэг: Зургийн цомог */
+    .photo-gallery {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .photo-frame {
+      position: relative;
+      background: #ffffff;
+      padding: 8px 8px 26px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .photo-frame img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+      background: #e2e8f0;
+    }
+    .photo-sticker {
+      position: absolute;
+      bottom: 4px;
+      right: 10px;
+      font-size: 19px;
+    }
+
+    /* 3-р бэлэг: Эрхийн бичиг (Voucher) */
+    .voucher-box {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 3px dashed #d97706;
+      border-radius: 18px;
+      padding: 20px 16px;
+      margin: 10px 0 20px;
+      color: #451a03;
+      position: relative;
+      box-shadow: inset 0 0 18px rgba(245, 158, 11, 0.25);
+    }
+    .voucher-header {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #b45309;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .voucher-main {
+      font-size: 18px;
+      font-weight: 900;
+      color: #991b1b;
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+    .voucher-footer {
+      font-size: 12px;
+      font-weight: 600;
+      color: #78350f;
+      border-top: 1px solid rgba(180, 83, 9, 0.25);
+      padding-top: 8px;
+    }
+
+    .close-btn {
+      background: linear-gradient(135deg, #ffd700 0%, #ffaa00 100%);
+      color: #090d16;
+      border: none;
+      padding: 11px 30px;
+      border-radius: 25px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .close-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hint {
+      position: fixed;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      width: 100%;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 13px;
+      font-weight: 600;
+      pointer-events: none;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="santaBanner">🎅✨ Хөөрхөн бяцхан охин минь,<br>Шинэ жилийн мэнд! ✨🎄</div>
+  <div class="hint">🎁 Модны доорх стикертэй 3 бэлэг дээр дарж онгойлгоорой!</div>
+
+  <div id="giftModal" onclick="closeGiftModal()">
+    <div class="gift-card" onclick="event.stopPropagation()" id="modalContent"></div>
+  </div>
+
+  <canvas id="sceneCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('sceneCanvas');
+    const ctx = canvas.getContext('2d');
+    const santaBanner = document.getElementById('santaBanner');
+    const giftModal = document.getElementById('giftModal');
+    const modalContent = document.getElementById('modalContent');
+
+    // Таны өгсөн 3 зургийн шууд холбоос
+    const EMBEDDED_PHOTOS = [
+      {
+        src:"https://i.ibb.co/SXWf6XbL/958203306-2370607503762140-7597972799017890422-n.jpg",
+        caption: "Selfie spot дээрх хөөрхөн мөч ✨",
+        sticker: "🎄"
+      },
+      {
+        src: "https://i.ibb.co/1ttCY06Y/958203264-997157339919921-3775261206653810225-n.jpg",
+        caption: "Зүлгэн дээрх бид хоёрын сүүдэр ☀️",
+        sticker: "🎁"
+      },
+      {
+        src: "https://i.ibb.co/pvVC0SZ9/957926149-2182955455679671-801422198589321952-n.jpg",
+        caption: "かわいい ひめ💖",
+        sticker: "⭐"
+      }
+    ];
+
+    let W, H, dpr;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // 1. Тэнгэрийн одод ба Цас
+    const stars = Array.from({ length: 150 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.58,
+      r: Math.random() * 1.5 + 0.4,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    const snowflakes = Array.from({ length: 135 }, () => ({
+      x: Math.random() * 1200,
+      y: Math.random() * 1000,
+      r: Math.random() * 2.4 + 1.0,
+      speedY: Math.random() * 1.05 + 0.45,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    // 2. Санта Клаус (1 л удаа нисэж өнгөрөхдөө зөвхөн бичгээр мэндчилнэ)
+    let santaProgress = 0;
+    let santaFinished = false;
+    let santaGreeted = false;
+    const magicDust = [];
+
+    function triggerSantaGreeting() {
+      santaBanner.classList.add('show');
+      setTimeout(() => santaBanner.classList.remove('show'), 5200);
+    }
+
+    // 3. Тус бүр өөр Шинэ жилийн стикертэй 3 бэлэг
+    const gifts = [
+      {
+        id: 0,
+        offsetX: -84,
+        offsetY: 16,
+        w: 58,
+        h: 50,
+        boxColor: '#d91e2a',
+        lidColor: '#ff2e3b',
+        ribbonColor: '#ffd700',
+        sticker: '🎅',
+        opened: false,
+        lidOpenAnim: 0,
+        renderModal: () => `
+          <span class="corner-sticker-tl">🎄</span>
+          <span class="corner-sticker-tr">🎅</span>
+          <span class="gift-emoji">✨🥂✨</span>
+          <div class="gift-title">Шинэ жилийн мэнд хүргэе!</div>
+          <div class="gift-text">
+            Хөөрхөн бяцхан охин минь, улиран одож буй хуучин оноо амжилт бүтээл, инээд хөөрөөр үдэж, айлчлан ирж буй Шинэ оноо аз жаргал, гэрэл гэгээгээр дүүрэн угтаарай! <br><br>
+            Чиний минь нүдэнд үргэлж баяр баясал гялалзаж, санасан бүх гэгээн хүсэл мөрөөдөл чинь биелэх болтугай. Шинэ оны мэнд! ❤️❄️
+          </div>
+          <button class="close-btn" onclick="closeGiftModal()">Баярлалаа ✨</button>
+        `
+      },
+      {
+        id: 1,
+        offsetX: 0,
+        offsetY: 26,
+        w: 66,
+        h: 56,
+        boxColor: '#1565c0',
+        lidColor: '#1e88e5',
+        ribbonColor: '#ffffff',
+        sticker: '🦌',
+        opened: false,
+        lidOpenAnim: 0,
+        renderModal: () => {
+          const frames = EMBEDDED_PHOTOS.map(item => `
+            <div class="photo-frame">
+              <img src="${item.src}" alt="${item.caption}" />
+              <span>${item.caption}</span>
+              <span class="photo-sticker">${item.sticker}</span>
+            </div>
+          `).join('');
+
+          return `
+            <span class="corner-sticker-tl">❄️</span>
+            <span class="corner-sticker-tr">🦌</span>
+            <div class="gift-title">Бидний нандин дурсамж 📸</div>
+            <div class="photo-gallery">
+              ${frames}
+            </div>
+            <button class="close-btn" onclick="closeGiftModal()">Хаах ✨</button>
+          `;
+        }
+      },
+      {
+        id: 2,
+        offsetX: 84,
+        offsetY: 16,
+        w: 58,
+        h: 50,
+        boxColor: '#6a1b9a',
+        lidColor: '#8e24aa',
+        ribbonColor: '#00e5ff',
+        sticker: '⛄',
+        opened: false,
+        lidOpenAnim: 0,
+        renderModal: () => `
+          <span class="corner-sticker-tl">🔔</span>
+          <span class="corner-sticker-tr">⛄</span>
+          <span class="gift-emoji">🎟️</span>
+          <div class="gift-title">Тусгай Эрхийн Бичиг</div>
+          <div class="voucher-box">
+            <div class="voucher-header">★ VIP GIFT VOUCHER ★</div>
+            <div class="voucher-main">
+              “Та Цэгийгээр хүссэн 1 зүйлээ хийлгэх эрхтэй боллоо!”
+            </div>
+            <div class="voucher-footer">
+              Хүчинтэй хугацаа: Хязгааргүй ✨ | Олгосон: Цэгий
+            </div>
+          </div>
+          <button class="close-btn" onclick="closeGiftModal()">Эрхээ авах 👑</button>
+        `
+      }
+    ];
+
+    function closeGiftModal() {
+      giftModal.classList.remove('open');
+    }
+
+    function handleTap(clientX, clientY) {
+      if (giftModal.classList.contains('open')) return;
+
+      const baseX = W * 0.5;
+      const baseY = H * 0.76;
+      const scale = Math.min(1.18, Math.max(0.76, W / 410));
+
+      for (let i = gifts.length - 1; i >= 0; i--) {
+        const g = gifts[i];
+        const gx = baseX + g.offsetX * scale;
+        const gy = baseY + g.offsetY * scale;
+        const gw = g.w * scale;
+        const gh = g.h * scale;
+
+        if (
+          clientX >= gx - gw * 0.68 &&
+          clientX <= gx + gw * 0.68 &&
+          clientY >= gy - gh * 0.85 &&
+          clientY <= gy + gh * 0.65
+        ) {
+          g.opened = true;
+          modalContent.innerHTML = g.renderModal();
+          setTimeout(() => {
+            giftModal.classList.add('open');
+          }, 260);
+          break;
+        }
+      }
+    }
+
+    canvas.addEventListener('click', (e) => handleTap(e.clientX, e.clientY));
+    canvas.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      handleTap(t.clientX, t.clientY);
+    }, { passive: true });
+
+    // 4. Бүтэн Сар зурах
+    function drawMoon(cx, cy, r) {
+      ctx.save();
+      const g
